@@ -1,0 +1,203 @@
+{
+  "name": "10 - Weekly Reporter (Friday Summary)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "weekly-report",
+        "options": {}
+      },
+      "id": "j1000001-0010-4000-8000-000000000001",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 340],
+      "webhookId": "weekly-report"
+    },
+    {
+      "parameters": {},
+      "id": "j1000001-0010-4000-8000-000000000010",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 520]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the Weekly Reporter module of an AI Chief of Staff agent serving MoltPe.\n\nToday is {{ $now.format('cccc, MMMM d, yyyy') }}.\n\nYour job is to produce a comprehensive weekly summary report covering all agent activity, spending, and key findings from the past week.\n\nINSTRUCTIONS:\n1. Use the MoltPe MCP tool to call check_balance and get the current wallet status.\n2. Search the web for any MoltPe mentions, press, or social media activity from this week.\n3. Check Notion for completed tasks, milestones, and progress notes.\n\n4. Produce the weekly report:\n\n# Weekly Report — Week of {{ $now.format('MMMM d, yyyy') }}\n\n## Executive Summary\n[3-4 sentence overview of the week — key wins, concerns, and focus for next week]\n\n## Wallet & Spending\n- Current Balance: [from check_balance]\n- Estimated Spent This Week: [calculated or estimated]\n- Developer Profit Projection: [monthly reserve amount]\n- Budget Status: [healthy/warning/critical]\n\n## Competitive Intelligence Highlights\n- [Top 2-3 competitor moves this week from memory/search]\n\n## Market Trends\n- [Key market developments in AI agent payments space]\n\n## Tasks & Priorities\n- Completed this week: [from Notion if available]\n- Carried over to next week: [overdue or pending items]\n- New items flagged: [anything new that came up]\n\n## Outreach & Leads\n- Outreach sent: [count/summary]\n- Inbound leads: [count/summary]\n- Discovery calls: [scheduled/completed]\n\n## Recommendations for Next Week\n1. [Top priority action]\n2. [Second priority]\n3. [Third priority]\n\n---\n*Report generated autonomously by MoltPe Chief of Staff Agent*\n*Developer: Shayanto (sayantodutta@icloud.com)*\n\nMake this report comprehensive but readable. The founder should be able to scan it in 2 minutes."
+        }
+      },
+      "id": "j1000001-0010-4000-8000-000000000002",
+      "name": "Reporter AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [500, 340]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "j1000001-0010-4000-8000-000000000003",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [320, 560]
+    },
+    {
+      "parameters": {
+        "sseEndpoint": "https://moltpe.com/mcp"
+      },
+      "id": "j1000001-0010-4000-8000-000000000004",
+      "name": "MoltPe MCP",
+      "type": "@n8n/n8n-nodes-langchain.toolMcp",
+      "typeVersion": 1,
+      "position": [480, 560]
+    },
+    {
+      "parameters": {},
+      "id": "j1000001-0010-4000-8000-000000000005",
+      "name": "Web Search Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWebSearch",
+      "typeVersion": 1,
+      "position": [640, 560]
+    },
+    {
+      "parameters": {
+        "descriptionType": "auto",
+        "resource": "databasePage",
+        "operation": "getAll"
+      },
+      "id": "j1000001-0010-4000-8000-000000000006",
+      "name": "Notion Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolNotionPage",
+      "typeVersion": 1,
+      "position": [800, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-001",
+              "name": "report",
+              "value": "={{ $json.output || $json.text || 'No report generated' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-002",
+              "name": "generated_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "out-003",
+              "name": "type",
+              "value": "weekly_report",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "j1000001-0010-4000-8000-000000000007",
+      "name": "Format Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [760, 340]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Reporter AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Reporter AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Reporter AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MoltPe MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "Reporter AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Search Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Reporter AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Reporter AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reporter AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "MoltPe Agent"
+    }
+  ],
+  "triggerCount": 0
+}

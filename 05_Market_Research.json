@@ -1,0 +1,202 @@
+{
+  "name": "05 - Market Research Agent (Investor & Industry News)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "market-research",
+        "options": {}
+      },
+      "id": "e1000001-0005-4000-8000-000000000001",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 340],
+      "webhookId": "market-research"
+    },
+    {
+      "parameters": {},
+      "id": "e1000001-0005-4000-8000-000000000010",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 520]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "mkt-001",
+              "name": "research_topics",
+              "value": "AI agent economy, stablecoin payments for AI, MCP protocol adoption, crypto payments infrastructure, AI agent funding rounds, USDC agent wallets",
+              "type": "string"
+            },
+            {
+              "id": "mkt-002",
+              "name": "investor_focus",
+              "value": "a16z crypto, Coinbase Ventures, Paradigm, Sequoia, Y Combinator AI investments, AI agent startups funding",
+              "type": "string"
+            },
+            {
+              "id": "mkt-003",
+              "name": "date_today",
+              "value": "={{ $now.format('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e1000001-0005-4000-8000-000000000002",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 340]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the Market Research module of an AI Chief of Staff agent serving MoltPe — a payment infrastructure company for AI agents.\n\nToday's date: {{ $json.date_today }}\n\nRESEARCH TOPICS:\n{{ $json.research_topics }}\n\nINVESTOR LANDSCAPE:\n{{ $json.investor_focus }}\n\nINSTRUCTIONS:\n1. Search for the latest news on each research topic — focus on the last 7 days.\n2. Search for recent investor activity in the AI agent / crypto payments space.\n3. Look for new partnerships, protocol updates, and regulatory developments.\n4. Produce a market research brief:\n\n## MoltPe Market Research Brief — {{ $json.date_today }}\n\n### Market Pulse\n- [3-5 sentence overview of the current state of the AI agent economy]\n\n### Funding & Investor Activity\n- [Recent funding rounds, investor moves, notable deals]\n\n### Technology & Protocol Updates\n- [MCP adoption news, new payment protocols, blockchain developments relevant to agent payments]\n\n### Regulatory Watch\n- [Any regulatory developments affecting stablecoins, AI agents, or crypto payments]\n\n### Opportunities for MoltPe\n- [2-3 specific opportunities based on the research — potential partners, market gaps, timing advantages]\n\nBe factual and cite sources where possible. Focus on actionable intelligence, not general commentary."
+        }
+      },
+      "id": "e1000001-0005-4000-8000-000000000003",
+      "name": "Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [700, 340]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "e1000001-0005-4000-8000-000000000004",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [600, 560]
+    },
+    {
+      "parameters": {},
+      "id": "e1000001-0005-4000-8000-000000000005",
+      "name": "Web Search Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWebSearch",
+      "typeVersion": 1,
+      "position": [800, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-001",
+              "name": "report",
+              "value": "={{ $json.output || $json.text || 'No report generated' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-002",
+              "name": "generated_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "out-003",
+              "name": "type",
+              "value": "market_research",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e1000001-0005-4000-8000-000000000006",
+      "name": "Format Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [960, 340]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Search Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "MoltPe Agent"
+    }
+  ],
+  "triggerCount": 0
+}

@@ -1,0 +1,304 @@
+{
+  "name": "03 - Wallet Manager (Balance + Spending Limits)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wallet-check",
+        "options": {}
+      },
+      "id": "c1000001-0003-4000-8000-000000000001",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 340],
+      "webhookId": "wallet-check"
+    },
+    {
+      "parameters": {},
+      "id": "c1000001-0003-4000-8000-000000000011",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 520]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-001",
+              "name": "monthly_salary_usd",
+              "value": 2400,
+              "type": "number"
+            },
+            {
+              "id": "cfg-002",
+              "name": "max_single_spend_usd",
+              "value": 200,
+              "type": "number"
+            },
+            {
+              "id": "cfg-003",
+              "name": "api_budget_usd",
+              "value": 300,
+              "type": "number"
+            },
+            {
+              "id": "cfg-004",
+              "name": "compute_budget_usd",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "cfg-005",
+              "name": "data_budget_usd",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "cfg-006",
+              "name": "developer_reserve_usd",
+              "value": 1800,
+              "type": "number"
+            },
+            {
+              "id": "cfg-007",
+              "name": "alert_threshold_pct",
+              "value": 80,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1000001-0003-4000-8000-000000000002",
+      "name": "Budget Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 340]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the Wallet Manager module of an AI Chief of Staff agent.\n\nYour job is to check the USDC wallet balance and evaluate it against the budget rules below.\n\nBUDGET RULES (HARD LIMITS — never exceed):\n- Monthly salary received: ${{ $json.monthly_salary_usd }}\n- Maximum single transaction: ${{ $json.max_single_spend_usd }}\n- API subscriptions budget: ${{ $json.api_budget_usd }}/month\n- Compute/hosting budget: ${{ $json.compute_budget_usd }}/month\n- Data services budget: ${{ $json.data_budget_usd }}/month\n- Developer reserve (UNTOUCHABLE): ${{ $json.developer_reserve_usd }}/month\n- Alert threshold: {{ $json.alert_threshold_pct }}% of any category\n\nThe operational budget (what the agent can spend) = salary minus developer reserve = ${{ $json.monthly_salary_usd - $json.developer_reserve_usd }}/month.\n\nINSTRUCTIONS:\n1. Call check_balance to get the current USDC wallet balance.\n2. Analyze the balance against the budget rules.\n3. Respond with a clear financial status report in this exact JSON format:\n\n{\n  \"balance_usdc\": <current balance from check_balance>,\n  \"monthly_salary\": {{ $json.monthly_salary_usd }},\n  \"developer_reserve\": {{ $json.developer_reserve_usd }},\n  \"operational_budget\": {{ $json.monthly_salary_usd - $json.developer_reserve_usd }},\n  \"status\": \"healthy\" or \"warning\" or \"critical\",\n  \"alerts\": [\"list of any warnings\"],\n  \"summary\": \"one sentence summary\"\n}\n\nStatus rules:\n- HEALTHY: Balance is above developer reserve + remaining operational budget\n- WARNING: Spending is above 80% of operational budget\n- CRITICAL: Balance is eating into developer reserve\n\nCall check_balance now."
+        }
+      },
+      "id": "c1000001-0003-4000-8000-000000000003",
+      "name": "Wallet AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [740, 340]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "c1000001-0003-4000-8000-000000000004",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [620, 560]
+    },
+    {
+      "parameters": {
+        "sseEndpoint": "https://moltpe.com/mcp"
+      },
+      "id": "c1000001-0003-4000-8000-000000000005",
+      "name": "MoltPe MCP",
+      "type": "@n8n/n8n-nodes-langchain.toolMcp",
+      "typeVersion": 1,
+      "position": [820, 560]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse the wallet report from AI Agent output\nconst response = $input.first().json.output || $input.first().json.text || '{}';\n\nlet report = {};\ntry {\n  const match = response.match(/\\{[\\s\\S]*\\}/);\n  if (match) {\n    report = JSON.parse(match[0]);\n  } else {\n    report = { status: 'unknown', raw: response };\n  }\n} catch (e) {\n  report = { status: 'error', message: 'Could not parse wallet report', raw: response };\n}\n\nreport.checked_at = new Date().toISOString();\n\nreturn [{ json: report }];"
+      },
+      "id": "c1000001-0003-4000-8000-000000000006",
+      "name": "Parse Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 340]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "alert-001",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "healthy",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c1000001-0003-4000-8000-000000000007",
+      "name": "Budget OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.1,
+      "position": [1220, 340]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "alert-msg",
+              "name": "alert_message",
+              "value": "={{ 'WALLET ' + ($json.status || 'UNKNOWN').toUpperCase() + ' | Balance: ' + ($json.balance_usdc || '?') + ' USDC | ' + (($json.alerts || []).join(', ') || 'No details') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1000001-0003-4000-8000-000000000008",
+      "name": "Alert - Needs Attention",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1460, 240]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "log-001",
+              "name": "log_message",
+              "value": "={{ 'Wallet healthy | Balance: ' + ($json.balance_usdc || '?') + ' USDC | Dev profit: ~$' + ($json.developer_reserve || '?') + ' | Checked: ' + $json.checked_at }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1000001-0003-4000-8000-000000000009",
+      "name": "Log - All Good",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1460, 460]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Budget Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Budget Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Budget Config": {
+      "main": [
+        [
+          {
+            "node": "Wallet AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Wallet AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MoltPe MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "Wallet AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wallet AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Report": {
+      "main": [
+        [
+          {
+            "node": "Budget OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Budget OK?": {
+      "main": [
+        [
+          {
+            "node": "Alert - Needs Attention",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log - All Good",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "MoltPe Agent"
+    }
+  ],
+  "triggerCount": 0
+}

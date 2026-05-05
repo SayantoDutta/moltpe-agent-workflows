@@ -1,0 +1,163 @@
+{
+  "name": "06 - Priority Tracker (Founder Task Monitor)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "priority-tracker",
+        "options": {}
+      },
+      "id": "f1000001-0006-4000-8000-000000000001",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 340],
+      "webhookId": "priority-tracker"
+    },
+    {
+      "parameters": {},
+      "id": "f1000001-0006-4000-8000-000000000010",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 520]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the Priority Tracker module of an AI Chief of Staff agent serving the MoltPe founder.\n\nYour job is to review the founder's task list, identify overdue or at-risk items, and produce a clear status update.\n\nINSTRUCTIONS:\n1. Use the Notion tool to search for tasks, to-do items, or project boards in the connected Notion workspace.\n2. Look for any database or page that contains tasks, priorities, deadlines, or to-do lists.\n3. Identify items that are:\n   - OVERDUE: Past their deadline\n   - AT RISK: Due within the next 48 hours\n   - BLOCKED: Marked as blocked or stalled\n   - HIGH PRIORITY: Marked as urgent or P0/P1\n\n4. Produce a priority status report:\n\n## Priority Status — {{ $now.format('yyyy-MM-dd HH:mm') }}\n\n### Overdue Items\n- [List any overdue tasks with their deadline and owner]\n\n### At Risk (Due within 48 hours)\n- [List tasks approaching deadline]\n\n### Blocked Items\n- [Any tasks marked as blocked]\n\n### High Priority Active\n- [Currently active high-priority work]\n\n### Recommended Actions\n- [What the founder should focus on right now]\n\nIf no task database is found in Notion, say so clearly and suggest the founder set one up."
+        }
+      },
+      "id": "f1000001-0006-4000-8000-000000000002",
+      "name": "Priority AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [500, 340]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "f1000001-0006-4000-8000-000000000003",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [380, 560]
+    },
+    {
+      "parameters": {
+        "descriptionType": "auto",
+        "resource": "databasePage",
+        "operation": "getAll"
+      },
+      "id": "f1000001-0006-4000-8000-000000000004",
+      "name": "Notion Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolNotionPage",
+      "typeVersion": 1,
+      "position": [620, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-001",
+              "name": "report",
+              "value": "={{ $json.output || $json.text || 'No report generated' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-002",
+              "name": "generated_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "out-003",
+              "name": "type",
+              "value": "priority_tracker",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f1000001-0006-4000-8000-000000000005",
+      "name": "Format Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [760, 340]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Priority AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Priority AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Priority AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Priority AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Priority AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "MoltPe Agent"
+    }
+  ],
+  "triggerCount": 0
+}

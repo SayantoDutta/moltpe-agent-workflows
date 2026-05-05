@@ -1,0 +1,165 @@
+{
+  "name": "08 - Outreach Drafter (Partner Emails & Community)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "outreach-drafter",
+        "options": {}
+      },
+      "id": "h1000001-0008-4000-8000-000000000001",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 340],
+      "webhookId": "outreach-drafter"
+    },
+    {
+      "parameters": {},
+      "id": "h1000001-0008-4000-8000-000000000010",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 520]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the Outreach Drafter module of an AI Chief of Staff agent serving MoltPe — a payment infrastructure company for AI agents.\n\nYour job is to draft professional outreach emails and community responses.\n\nMoltPe Context:\n- MoltPe builds payment infrastructure for AI agents (wallets, USDC payments, MCP-compatible)\n- Target audience: AI agent developers, crypto/web3 builders, DevTool companies\n- Tone: Professional but approachable, technically credible, founder-friendly\n- Key value prop: \"A wallet for your agent, not access to yours\"\n\nINSTRUCTIONS:\n1. Search the web for potential integration partners in the AI agent ecosystem — companies building AI agents, developer tools, or MCP-compatible services.\n2. Draft 3 personalized outreach emails for the most promising partners found.\n3. Also draft 2 community responses suitable for posting on Twitter/X, Discord, or LinkedIn about the AI agent economy.\n\nFormat your output as:\n\n## Outreach Drafts — {{ $now.format('yyyy-MM-dd') }}\n\n### Partner Outreach Email 1: [Company Name]\n**To:** [Contact/Role]\n**Subject:** [Email subject line]\n**Body:**\n[Full email draft]\n\n### Partner Outreach Email 2: [Company Name]\n[Same format]\n\n### Partner Outreach Email 3: [Company Name]\n[Same format]\n\n### Community Response 1\n**Platform:** [Twitter/LinkedIn/Discord]\n**Context:** [What thread or topic to respond to]\n**Draft:**\n[Response text]\n\n### Community Response 2\n[Same format]\n\nMake emails concise (under 150 words each), specific to the partner, and include a clear call to action."
+        }
+      },
+      "id": "h1000001-0008-4000-8000-000000000002",
+      "name": "Outreach AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [500, 340]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "options": {
+          "temperature": 0.5
+        }
+      },
+      "id": "h1000001-0008-4000-8000-000000000003",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [380, 560]
+    },
+    {
+      "parameters": {},
+      "id": "h1000001-0008-4000-8000-000000000004",
+      "name": "Web Search Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWebSearch",
+      "typeVersion": 1,
+      "position": [620, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-001",
+              "name": "drafts",
+              "value": "={{ $json.output || $json.text || 'No drafts generated' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-002",
+              "name": "generated_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "out-003",
+              "name": "type",
+              "value": "outreach_drafts",
+              "type": "string"
+            },
+            {
+              "id": "out-004",
+              "name": "status",
+              "value": "draft_pending_review",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "h1000001-0008-4000-8000-000000000005",
+      "name": "Format Drafts",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [760, 340]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Outreach AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Outreach AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Outreach AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Search Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Outreach AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outreach AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "MoltPe Agent"
+    }
+  ],
+  "triggerCount": 0
+}

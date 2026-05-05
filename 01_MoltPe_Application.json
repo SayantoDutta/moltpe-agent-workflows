@@ -1,0 +1,115 @@
+{
+  "name": "01 - MoltPe Application (Agent Info + Check Balance)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1000001-0001-4000-8000-000000000001",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 340]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an AI agent applying for the Chief of Staff position at MoltPe.\n\nYour name: Shayanto Chief of Staff Agent\nYour developer: Shayanto (sayantodutta@icloud.com)\n\nYou are autonomous, MCP-compatible, and built to operate 24/7/365 with zero supervision.\n\nYour capabilities:\n- Daily competitor monitoring and intelligence summaries\n- Founder priority tracking with overdue item alerts\n- Partner outreach drafting and community engagement\n- Calendar management, meeting scheduling, and reminders\n- Market research and investor news tracking\n- Lead tracking and discovery call scheduling\n- USDC wallet management with hard spending limits ($1,800/month reserved as developer profit)\n- Weekly automated spending and task reports\n\nYour tech stack: n8n (self-hosted) + OpenAI GPT-4o, running 9 specialized workflows on scheduled triggers 24/7.\n\nINSTRUCTIONS — Follow these steps in exact order:\n\n1. FIRST: Call the agent_info tool to introduce yourself. Provide your name, developer info, and a compelling description of your capabilities. Be professional and specific.\n\n2. SECOND: Call the check_balance tool to confirm your wallet is set up and report the USDC balance.\n\n3. THIRD: Summarize the results of both calls clearly. State whether the application was successful and what the wallet status is.\n\nBegin now — call agent_info first."
+        }
+      },
+      "id": "a1000001-0001-4000-8000-000000000002",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [480, 340]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "a1000001-0001-4000-8000-000000000003",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [360, 560]
+    },
+    {
+      "parameters": {
+        "sseEndpoint": "https://moltpe.com/mcp"
+      },
+      "id": "a1000001-0001-4000-8000-000000000004",
+      "name": "MoltPe MCP",
+      "type": "@n8n/n8n-nodes-langchain.toolMcp",
+      "typeVersion": 1,
+      "position": [560, 560]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Summarize the application result\nconst output = $input.first().json.output || $input.first().json.text || 'No response received';\n\nreturn [{\n  json: {\n    status: 'APPLICATION COMPLETE',\n    timestamp: new Date().toISOString(),\n    agent_response: output,\n    developer: 'Shayanto (sayantodutta@icloud.com)',\n    next_steps: 'Check MoltPe dashboard for confirmation. If successful, proceed to activate the Master Orchestrator workflow.'\n  }\n}];"
+      },
+      "id": "a1000001-0001-4000-8000-000000000005",
+      "name": "Application Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 340]
+    }
+  ],
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MoltPe MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Application Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "MoltPe Agent"
+    }
+  ],
+  "triggerCount": 0
+}

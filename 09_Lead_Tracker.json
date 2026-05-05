@@ -1,0 +1,182 @@
+{
+  "name": "09 - Lead Tracker (Inbound Interest & Discovery Calls)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-tracker",
+        "options": {}
+      },
+      "id": "i1000001-0009-4000-8000-000000000001",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 340],
+      "webhookId": "lead-tracker"
+    },
+    {
+      "parameters": {},
+      "id": "i1000001-0009-4000-8000-000000000010",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 520]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the Lead Tracker module of an AI Chief of Staff agent serving MoltPe.\n\nYour job is to monitor inbound interest from potential customers, partners, and early adopters, and help schedule discovery calls.\n\nINSTRUCTIONS:\n1. Check Gmail for recent inbound emails related to MoltPe — partnership inquiries, integration requests, demo requests, investor interest, or press inquiries from the last 24 hours.\n2. Check Notion for any lead tracking database or CRM-style pages.\n3. Categorize each lead:\n   - HOT: Direct partnership or integration request, investor interest\n   - WARM: General inquiry, community member showing repeated interest\n   - COLD: Generic outreach, spam, or unrelated\n\n4. Produce a lead report:\n\n## Lead Tracker Report — {{ $now.format('yyyy-MM-dd HH:mm') }}\n\n### New Leads (Last 24 hours)\n| Lead | Source | Category | Action Needed |\n|------|--------|----------|---------------|\n| [Name/Company] | [Email/Form/Social] | [HOT/WARM/COLD] | [Respond/Schedule call/Monitor] |\n\n### Recommended Follow-ups\n- [Specific actions for HOT leads — suggest email response, propose meeting times]\n\n### Discovery Calls to Schedule\n- [Any leads that warrant a call — suggest time slots based on calendar availability]\n\n### Pipeline Summary\n- Total new leads: [count]\n- Hot leads requiring immediate action: [count]\n\nIf no new leads are found, say so and suggest outreach strategies to generate inbound interest."
+        }
+      },
+      "id": "i1000001-0009-4000-8000-000000000002",
+      "name": "Lead AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [500, 340]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "i1000001-0009-4000-8000-000000000003",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [380, 560]
+    },
+    {
+      "parameters": {},
+      "id": "i1000001-0009-4000-8000-000000000004",
+      "name": "Gmail Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolGmail",
+      "typeVersion": 1,
+      "position": [560, 560]
+    },
+    {
+      "parameters": {
+        "descriptionType": "auto",
+        "resource": "databasePage",
+        "operation": "getAll"
+      },
+      "id": "i1000001-0009-4000-8000-000000000005",
+      "name": "Notion Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolNotionPage",
+      "typeVersion": 1,
+      "position": [720, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-001",
+              "name": "report",
+              "value": "={{ $json.output || $json.text || 'No leads found' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-002",
+              "name": "generated_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "out-003",
+              "name": "type",
+              "value": "lead_tracker",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "i1000001-0009-4000-8000-000000000006",
+      "name": "Format Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [760, 340]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Lead AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Lead AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Lead AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Lead AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Lead AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "MoltPe Agent"
+    }
+  ],
+  "triggerCount": 0
+}

@@ -1,0 +1,202 @@
+{
+  "name": "04 - Competitor Monitor (Daily Intelligence)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "competitor-monitor",
+        "options": {}
+      },
+      "id": "d1000001-0004-4000-8000-000000000001",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 340],
+      "webhookId": "competitor-monitor"
+    },
+    {
+      "parameters": {},
+      "id": "d1000001-0004-4000-8000-000000000010",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 520]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "comp-001",
+              "name": "competitors",
+              "value": "Skyfire AI, Payman AI, Coinbase AgentKit, MoonPay Agents, Stripe MCP Payments",
+              "type": "string"
+            },
+            {
+              "id": "comp-002",
+              "name": "industry_keywords",
+              "value": "AI agent payments, agent wallet, MCP payments, stablecoin agents, autonomous AI spending, agent economy",
+              "type": "string"
+            },
+            {
+              "id": "comp-003",
+              "name": "date_today",
+              "value": "={{ $now.format('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d1000001-0004-4000-8000-000000000002",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 340]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the Competitor Intelligence module of an AI Chief of Staff agent serving MoltPe — a payment infrastructure company for AI agents.\n\nToday's date: {{ $json.date_today }}\n\nCOMPETITORS TO MONITOR:\n{{ $json.competitors }}\n\nINDUSTRY KEYWORDS:\n{{ $json.industry_keywords }}\n\nINSTRUCTIONS:\n1. Use your web search tool to search for recent news, announcements, product launches, partnerships, and funding rounds for each competitor listed above.\n2. Also search for the industry keywords to catch broader market trends.\n3. Produce a structured daily intelligence brief in this format:\n\n## MoltPe Competitor Intelligence Brief — {{ $json.date_today }}\n\n### Key Highlights\n- [Top 3 most important findings across all competitors]\n\n### Competitor Updates\nFor each competitor with news:\n- **[Competitor Name]**: [What happened] | [Why it matters to MoltPe] | [Source]\n\n### Market Trends\n- [Any broader industry trends spotted]\n\n### Recommended Actions\n- [2-3 specific things MoltPe should consider doing based on this intel]\n\nBe concise, factual, and actionable. If a competitor has no recent news, skip them — don't pad the report."
+        }
+      },
+      "id": "d1000001-0004-4000-8000-000000000003",
+      "name": "Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [700, 340]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "d1000001-0004-4000-8000-000000000004",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [600, 560]
+    },
+    {
+      "parameters": {},
+      "id": "d1000001-0004-4000-8000-000000000005",
+      "name": "Web Search Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWebSearch",
+      "typeVersion": 1,
+      "position": [800, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-001",
+              "name": "report",
+              "value": "={{ $json.output || $json.text || 'No report generated' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-002",
+              "name": "generated_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "out-003",
+              "name": "type",
+              "value": "competitor_intelligence",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d1000001-0004-4000-8000-000000000006",
+      "name": "Format Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [960, 340]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Search Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "MoltPe Agent"
+    }
+  ],
+  "triggerCount": 0
+}
